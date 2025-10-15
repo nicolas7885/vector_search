@@ -1,6 +1,6 @@
-# Flask Hello World Service
+# Flask vector search
 
-Minimal Flask app with basic tests.
+Minimal Flask app with basic tests to perform ANN search.
 
 ## Requirements
 - Python 3.10+
@@ -23,10 +23,6 @@ python wsgi.py
 ```
  python -m pytest
 ```
-
-## Endpoints
-- `/` → {"message": "Hello, World!"}
-- `/health` → {"status": "ok"}
 
 ## How to use the API
 1) Start the service
