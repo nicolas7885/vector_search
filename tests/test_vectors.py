@@ -31,14 +31,15 @@ def test_load_vectors_missing_path(client):
     assert "vectors_path is required" in resp.get_json()["error"]
 
 
-def test_search_stub_not_implemented(client):
+def test_search_requires_vectors_loaded(client):
+    # Before any vectors are generated/loaded, search should fail
     query = np.zeros(8, dtype=np.float32).tolist()
     resp = client.post(
         "/search",
         data=json.dumps({"query": query, "k": 5}),
         content_type="application/json",
     )
-    assert resp.status_code == 501
+    assert resp.status_code in (400, 500)
 
 
 def test_search_validation_errors(client):

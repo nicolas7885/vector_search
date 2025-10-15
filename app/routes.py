@@ -52,14 +52,17 @@ def load_vectors():
 def search_vectors():
     payload = request.get_json(silent=True) or {}
     query = payload.get("query")
-    k = payload.get("k", 5)
+    k_value = payload.get("k", 5)
     if query is None:
         return jsonify(error="query is required"), HTTPStatus.BAD_REQUEST
     try:
         query_vec = np.asarray(query, dtype=np.float32)
         if query_vec.ndim != 1:
             return jsonify(error="query must be a 1D vector"), HTTPStatus.BAD_REQUEST
-        k = int(k)
+        # Strictly require integer k
+        if not isinstance(k_value, int):
+            return jsonify(error="k must be an integer > 0"), HTTPStatus.BAD_REQUEST
+        k = int(k_value)
         if k <= 0:
             return jsonify(error="k must be a positive integer"), HTTPStatus.BAD_REQUEST
         ids, distances = vector_store.search(query_vec, k)

@@ -6,6 +6,7 @@ import os
 import tempfile
 
 import numpy as np
+from annoy import AnnoyIndex
 
 
 @dataclass
@@ -16,6 +17,7 @@ class VectorStore:
     index_path: Optional[str] = None
     metric: str = "angular"
     n_trees: int = 10
+    index: Optional[AnnoyIndex] = None
 
     def clear(self) -> None:
         self.ids = []
@@ -27,6 +29,7 @@ class VectorStore:
             except OSError:
                 pass
         self.index_path = None
+        self.index = None
 
     def generate(self, num_vectors: int, dim: int, seed: Optional[int] = None) -> Tuple[int, int]:
         if num_vectors <= 0 or dim <= 0:
@@ -49,18 +52,29 @@ class VectorStore:
             self.ids = [str(x) for x in loaded_ids.tolist()]
         else:
             self.ids = [str(i) for i in range(self.vectors.shape[0])]
-        # Build or rebuild index stub (file reserved, actual build left to implement)
+        # Build or rebuild index
         self.build_index()
         return self.vectors.shape
 
     def search(self, query: np.ndarray, k: int) -> Tuple[List[str], List[float]]:
-        """Placeholder ANN search. To be implemented later.
-
-        Expected behavior when implemented:
-        - Accepts a query vector of shape (dim,)
-        - Returns top-k ids and similarity/distance scores
-        """
-        raise NotImplementedError("ANN search not implemented yet")
+        if self.vectors is None or self.vectors.size == 0:
+            raise ValueError("no vectors loaded")
+        if query.ndim != 1:
+            raise ValueError("query must be a 1D vector")
+        dim = self.vectors.shape[1]
+        if query.shape[0] != dim:
+            raise ValueError("query dimension mismatch")
+        if k <= 0:
+            raise ValueError("k must be positive")
+        # Ensure index exists
+        if self.index is None:
+            self.build_index()
+        assert self.index is not None
+        search_k = max(self.n_trees * k * 10, k) # heuristic to balance speed and accuracy
+        idxs, dists = self.index.get_nns_by_vector(
+            query.tolist(), k, search_k=search_k, include_distances=True
+        )
+        return [self.ids[i] for i in idxs], [float(d) for d in dists]
 
     def build_index(self, n_trees: Optional[int] = None, metric: Optional[str] = None) -> Optional[str]:
         if self.vectors is None or self.vectors.size == 0:
@@ -77,11 +91,16 @@ class VectorStore:
                 pass
         # Reserve a new temp path for the index file
         fd, path = tempfile.mkstemp(prefix="ann_", suffix=".ann")
-        # implement the actual Annoy build (add_item/build/save) later
         os.close(fd)
         self.index_path = path
+        # Build Annoy index in memory and persist
+        num_vectors, dim = self.vectors.shape
+        self.index = AnnoyIndex(dim, self.metric)
+        for i in range(num_vectors):
+            self.index.add_item(i, self.vectors[i].tolist())
+        self.index.build(self.n_trees)
+        self.index.save(self.index_path)
         return self.index_path
-
 
 # Single module-level instance for simplicity
 vector_store = VectorStore()
