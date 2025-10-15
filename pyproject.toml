@@ -1,5 +1,8 @@
 [tool.pytest.ini_options]
 addopts = "-q --maxfail=1 --cov=app --cov-report=term-missing"
 testpaths = ["tests"]
+markers = [
+    "performance: marks tests as performance/load oriented",
+]
 
 
