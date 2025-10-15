@@ -21,7 +21,7 @@ python wsgi.py
 
 ## Test
 ```
-pytest
+ python -m pytest
 ```
 
 ## Endpoints
