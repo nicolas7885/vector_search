@@ -27,3 +27,7 @@ python wsgi.py
 ## Endpoints
 - `/` → {"message": "Hello, World!"}
 - `/health` → {"status": "ok"}
+
+## Notes and tradeoffs
+- Vector store state: This prototype keeps vectors, IDs, and the ANN index state in-process (and reserves a temp file). It is not multi-tenant or multi-user safe; concurrent loads overwrite prior state. For production you would persist data, shard by tenant, and isolate indexes per dataset.
+- Annoy choice: Ihose Annoy for simplicity and fast read performance with file-backed indexes. Tradeoffs include slower/expensive updates (best for mostly-static data), larger memory usage with many trees, and approximate recall (you tune `n_trees` and `search_k` to balance speed vs. accuracy). If you need dynamic updates or very large-scale/high recall, consider FAISS (IVF/HNSW/PQ) or HNSW-based libraries.
